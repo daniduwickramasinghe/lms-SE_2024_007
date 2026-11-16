@@ -2,15 +2,29 @@ package lms;
 
 import lms.model.Book;
 import lms.model.DVD;
+import lms.model.Staff;
+import lms.model.Student;
+import lms.service.Library;
 
 public class Main {
     public static void main(String[] args) {
-        Book b = new Book("B001", "Clean Code", "Robert C. Martin");
-        DVD d = new DVD("D001", "Intro to Algorithms", 120);
+        Library library = new Library();
 
-        System.out.println(b.calculateLateFee(3));  // expect 30.0
-        System.out.println(d.calculateLateFee(3));  // expect 75.0
+        library.addItem(new Book("B001", "Clean Code", "Robert C. Martin"));
+        library.addItem(new Book("B002", "Effective Java", "Joshua Bloch"));
+        library.addItem(new DVD("D001", "Introduction to Algorithms", 120));
 
-        new Book("", "Nobody", "Nobody");           // expect IllegalArgumentException
+        library.addMember(new Student("M001", "Nadeesha Perera"));
+        library.addMember(new Staff("M002", "Mr. Kasun Silva"));
+
+        library.listItems();
+        library.listMembers();
+        library.printAllLateFees(3);
+
+        try {
+            new Book("B003", "", "Some Author");
+        } catch (IllegalArgumentException e) {
+            System.out.println("Rejected invalid book: " + e.getMessage());
+        }
     }
 }
