@@ -12,6 +12,13 @@ public class DVD extends LibraryItem {
         return durationMinutes;
     }
 
+    public void setDurationMinutes(int durationMinutes) {
+        if (durationMinutes <= 0) {
+            throw new IllegalArgumentException("Duration must be a positive value");
+        }
+        this.durationMinutes = durationMinutes;
+    }
+
     @Override
     public double calculateLateFee(int daysLate) {
         return daysLate * 25.0;
