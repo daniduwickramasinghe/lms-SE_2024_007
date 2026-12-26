@@ -80,4 +80,8 @@ public abstract class LibraryItem implements Loanable {
         return getClass().getSimpleName() + "{id='" + id + "', title='" + title
                 + "', borrowed=" + isBorrowed + "}";
     }
+
+    public Member getBorrower() {
+        return borrower;
+    }
 }
