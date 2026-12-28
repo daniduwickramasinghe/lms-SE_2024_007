@@ -62,6 +62,10 @@ public class LibraryController {
         return sb.toString();
     }
 
+    public List<String> borrowedBookTitles() {
+        return library.borrowedBookTitles();
+    }
+
     public List<Member> getMembers() {
         return library.getMembers();
     }

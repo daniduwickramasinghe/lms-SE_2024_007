@@ -25,6 +25,7 @@ public class MainFrame extends JFrame {
     private final JButton borrowButton = new JButton("Borrow");
     private final JButton returnButton = new JButton("Return");
     private final JButton reportButton = new JButton("Loan Report");
+    private final JButton borrowedBooksButton = new JButton("Borrowed Books");
 
     private final JTextField searchField = new JTextField(16);
     private final JButton searchButton = new JButton("Search");
@@ -86,6 +87,7 @@ public class MainFrame extends JFrame {
         buttons.add(borrowButton);
         buttons.add(returnButton);
         buttons.add(reportButton);
+        buttons.add(borrowedBooksButton);
 
         JPanel south = new JPanel(new BorderLayout());
         south.add(statusLabel, BorderLayout.WEST);
@@ -100,7 +102,7 @@ public class MainFrame extends JFrame {
         wireEvents();
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1020, 480);
+        setSize(1150, 480);
         setLocationRelativeTo(null);
 
         loadMembers();
@@ -122,6 +124,21 @@ public class MainFrame extends JFrame {
                         JOptionPane.INFORMATION_MESSAGE
                 )
         );
+
+        borrowedBooksButton.addActionListener(e -> {
+            java.util.List<String> titles = controller.borrowedBookTitles();
+
+            String message = titles.isEmpty()
+                    ? "No borrowed books."
+                    : String.join("\n", titles);
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    message,
+                    "Borrowed Books",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+        });
     }
 
     private void onAdd() {

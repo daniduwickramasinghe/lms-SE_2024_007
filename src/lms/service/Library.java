@@ -1,3 +1,4 @@
+
 package lms.service;
 
 import lms.exception.ItemNotAvailableException;
@@ -157,6 +158,15 @@ public class Library {
         return items.findAll().stream()
                 .filter(i -> !i.isBorrowed())
                 .sorted(Comparator.comparing(LibraryItem::getTitle))
+                .toList();
+    }
+
+    public List<String> borrowedBookTitles() {
+        return items.findAll().stream()
+                .filter(item -> item instanceof Book)
+                .filter(LibraryItem::isBorrowed)
+                .map(LibraryItem::getTitle)
+                .sorted()
                 .toList();
     }
 }
