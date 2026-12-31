@@ -18,13 +18,20 @@ public final class Database {
     }
 
     public static Connection getConnection() throws SQLException {
+        try {
+            Class.forName("org.sqlite.JDBC");
+        } catch (ClassNotFoundException e) {
+            throw new SQLException("SQLite JDBC driver not found", e);
+        }
+
         Connection con = DriverManager.getConnection(url());
+
         if (url().startsWith("jdbc:sqlite:")) {
-            // SQLite ignores foreign keys unless you switch them on per connection.
             try (Statement st = con.createStatement()) {
                 st.execute("PRAGMA foreign_keys = ON");
             }
         }
+
         return con;
     }
 
@@ -48,8 +55,14 @@ public final class Database {
                         + " FOREIGN KEY (item_id) REFERENCES items(id),"
                         + " FOREIGN KEY (member_id) REFERENCES members(id))"
         };
-        try (Connection con = getConnection(); Statement st = con.createStatement()) {
-            for (String sql : ddl) st.execute(sql);
+
+        try (Connection con = getConnection();
+             Statement st = con.createStatement()) {
+
+            for (String sql : ddl) {
+                st.execute(sql);
+            }
+
         } catch (SQLException e) {
             throw new DataAccessException("Could not create the database tables", e);
         }
