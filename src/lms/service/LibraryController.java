@@ -124,4 +124,8 @@ public class LibraryController {
     public static int loanDays() {
         return Integer.getInteger("lms.loan.days", 14);
     }
+
+    public int countOverdue() {
+        return loanDAO.countOverdue(loanDays());
+    }
 }

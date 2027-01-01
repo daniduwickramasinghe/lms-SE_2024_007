@@ -70,4 +70,18 @@ public class LoanDAO {
         }
         return rows;
     }
+
+    public int countOverdue(int days) {
+        String sql = "SELECT COUNT(*) FROM loans WHERE returned_at IS NULL AND borrowed_at < ?";
+        String cutoff = LocalDateTime.now().minusDays(days).withNano(0).toString();
+        try (Connection con = Database.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, cutoff);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not count overdue loans", e);
+        }
+    }
 }
