@@ -1,3 +1,9 @@
 out/
 .idea/
 *.iml
+
+# SQLite database
+*.db
+
+# JDBC libraries
+lib/

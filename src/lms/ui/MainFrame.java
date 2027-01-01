@@ -1,5 +1,7 @@
+
 package lms.ui;
 
+import lms.exception.DataAccessException;
 import lms.exception.ItemNotAvailableException;
 import lms.exception.MemberNotFoundException;
 import lms.model.*;
@@ -8,6 +10,7 @@ import lms.service.LibraryController;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.util.List;
 
 public class MainFrame extends JFrame {
 
@@ -18,7 +21,8 @@ public class MainFrame extends JFrame {
     private final JTextField idField = new JTextField(12);
     private final JTextField titleField = new JTextField(12);
     private final JTextField detailField = new JTextField(12);
-    private final JComboBox<String> typeBox = new JComboBox<>(new String[]{"Book", "DVD", "Magazine"});
+    private final JComboBox<String> typeBox =
+            new JComboBox<>(new String[]{"Book", "DVD", "Magazine"});
     private final JComboBox<String> memberBox = new JComboBox<>();
 
     private final JButton addButton = new JButton("Add Item");
@@ -26,6 +30,8 @@ public class MainFrame extends JFrame {
     private final JButton returnButton = new JButton("Return");
     private final JButton reportButton = new JButton("Loan Report");
     private final JButton borrowedBooksButton = new JButton("Borrowed Books");
+    private final JButton newMemberButton = new JButton("New Member...");
+    private final JButton loanHistoryButton = new JButton("Loan History");
 
     private final JTextField searchField = new JTextField(16);
     private final JButton searchButton = new JButton("Search");
@@ -37,6 +43,7 @@ public class MainFrame extends JFrame {
         this.controller = controller;
 
         String[] columns = {"ID", "Title", "Type", "Detail", "Status"};
+
         tableModel = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int col) {
@@ -64,11 +71,23 @@ public class MainFrame extends JFrame {
         form.add(new JLabel(""));
         form.add(addButton);
 
-        JPanel west = new JPanel(new BorderLayout());
+        JPanel west = new JPanel(new BorderLayout(5, 10));
         west.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 4));
+        west.setPreferredSize(new Dimension(340, 0));
         west.add(form, BorderLayout.NORTH);
 
-        JLabel heading = new JLabel("Library Management System", SwingConstants.CENTER);
+        JPanel extraButtons = new JPanel(new GridLayout(3, 1, 6, 8));
+        extraButtons.setBorder(BorderFactory.createTitledBorder("Library Options"));
+        extraButtons.add(newMemberButton);
+        extraButtons.add(loanHistoryButton);
+        extraButtons.add(borrowedBooksButton);
+
+        west.add(extraButtons, BorderLayout.CENTER);
+
+        JLabel heading = new JLabel(
+                "Library Management System",
+                SwingConstants.CENTER
+        );
         heading.setFont(heading.getFont().deriveFont(Font.BOLD, 20f));
         heading.setBorder(BorderFactory.createEmptyBorder(10, 0, 6, 0));
 
@@ -87,7 +106,6 @@ public class MainFrame extends JFrame {
         buttons.add(borrowButton);
         buttons.add(returnButton);
         buttons.add(reportButton);
-        buttons.add(borrowedBooksButton);
 
         JPanel south = new JPanel(new BorderLayout());
         south.add(statusLabel, BorderLayout.WEST);
@@ -102,7 +120,7 @@ public class MainFrame extends JFrame {
         wireEvents();
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1150, 480);
+        setSize(1400, 480);
         setLocationRelativeTo(null);
 
         loadMembers();
@@ -115,6 +133,8 @@ public class MainFrame extends JFrame {
         returnButton.addActionListener(e -> onReturn());
         searchButton.addActionListener(e -> refreshTable());
         searchField.addActionListener(e -> refreshTable());
+        newMemberButton.addActionListener(e -> onNewMember());
+        loanHistoryButton.addActionListener(e -> showLoanHistory());
 
         reportButton.addActionListener(e ->
                 JOptionPane.showMessageDialog(
@@ -126,7 +146,7 @@ public class MainFrame extends JFrame {
         );
 
         borrowedBooksButton.addActionListener(e -> {
-            java.util.List<String> titles = controller.borrowedBookTitles();
+            List<String> titles = controller.borrowedBookTitles();
 
             String message = titles.isEmpty()
                     ? "No borrowed books."
@@ -157,8 +177,101 @@ public class MainFrame extends JFrame {
             detailField.setText("");
 
             refreshTable();
+
+        } catch (DataAccessException ex) {
+            showError("Database Error", ex.getMessage());
         } catch (IllegalArgumentException ex) {
             showError("Cannot add item", ex.getMessage());
+        }
+    }
+
+    private void onNewMember() {
+        JComboBox<String> memberType =
+                new JComboBox<>(new String[]{"Student", "Staff"});
+
+        JTextField memberId = new JTextField(12);
+        JTextField memberName = new JTextField(12);
+
+        JPanel panel = new JPanel(new GridLayout(0, 2, 6, 8));
+        panel.add(new JLabel("Member type:"));
+        panel.add(memberType);
+        panel.add(new JLabel("Member ID:"));
+        panel.add(memberId);
+        panel.add(new JLabel("Name:"));
+        panel.add(memberName);
+
+        int result = JOptionPane.showConfirmDialog(
+                this,
+                panel,
+                "New Member",
+                JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE
+        );
+
+        if (result == JOptionPane.OK_OPTION) {
+            try {
+                String type = (String) memberType.getSelectedItem();
+                String id = memberId.getText().trim();
+                String name = memberName.getText().trim();
+
+                controller.addMember(type, id, name);
+
+                loadMembers();
+                setStatus("Added member " + name);
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Member added successfully.",
+                        "Success",
+                        JOptionPane.INFORMATION_MESSAGE
+                );
+
+            } catch (DataAccessException ex) {
+                showError("Database Error", ex.getMessage());
+            } catch (IllegalArgumentException ex) {
+                showError("Cannot add member", ex.getMessage());
+            }
+        }
+    }
+
+    private void showLoanHistory() {
+        try {
+            List<String[]> history = controller.loanHistory();
+
+            String[] columns = {
+                    "Borrowed At",
+                    "Item Title",
+                    "Member Name",
+                    "Returned At"
+            };
+
+            DefaultTableModel historyModel =
+                    new DefaultTableModel(columns, 0) {
+                        @Override
+                        public boolean isCellEditable(int row, int col) {
+                            return false;
+                        }
+                    };
+
+            for (String[] record : history) {
+                historyModel.addRow(record);
+            }
+
+            JTable historyTable = new JTable(historyModel);
+            historyTable.setRowHeight(24);
+
+            JScrollPane scrollPane = new JScrollPane(historyTable);
+            scrollPane.setPreferredSize(new Dimension(700, 300));
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    scrollPane,
+                    "Loan History",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+
+        } catch (DataAccessException ex) {
+            showError("Database Error", ex.getMessage());
         }
     }
 
@@ -179,6 +292,9 @@ public class MainFrame extends JFrame {
             controller.borrow(itemId, memberId);
             setStatus(itemId + " borrowed by " + memberId);
             refreshTable();
+
+        } catch (DataAccessException ex) {
+            showError("Database Error", ex.getMessage());
         } catch (ItemNotAvailableException ex) {
             showError("Cannot borrow", ex.getMessage());
         } catch (MemberNotFoundException ex) {
@@ -194,6 +310,9 @@ public class MainFrame extends JFrame {
             controller.giveBack(itemId);
             setStatus(itemId + " returned");
             refreshTable();
+
+        } catch (DataAccessException ex) {
+            showError("Database Error", ex.getMessage());
         } catch (ItemNotAvailableException ex) {
             showError("Cannot return", ex.getMessage());
         }
