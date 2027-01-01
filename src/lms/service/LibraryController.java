@@ -120,4 +120,12 @@ public class LibraryController {
             throw new IllegalArgumentException(label + " must be a whole number");
         }
     }
+
+    public static int loanDays() {
+        return Integer.getInteger("lms.loan.days", 14);
+    }
+
+    public int countOverdue() {
+        return loanDAO.countOverdue(loanDays());
+    }
 }
